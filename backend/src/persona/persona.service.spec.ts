@@ -121,7 +121,9 @@ describe('PersonaService', () => {
     const resultado = await service.findOne(persona.id_persona);
 
     // Verificar
-    expect(repo.findOneBy).toHaveBeenCalledWith({ id_persona: persona.id_persona });
+    expect(repo.findOneBy).toHaveBeenCalledWith({
+      id_persona: persona.id_persona,
+    });
     expect(resultado).toEqual(persona);
   });
 
@@ -140,7 +142,9 @@ describe('PersonaService', () => {
     const persona = ejemplo();
     const dto: UpdatePersonaDto = { correo: 'ana.nuevo@example.com' };
     repo.findOneBy.mockResolvedValue(persona);
-    repo.merge.mockImplementation((entidad, cambios) => Object.assign(entidad, cambios));
+    repo.merge.mockImplementation((entidad, cambios) =>
+      Object.assign(entidad, cambios),
+    );
     repo.save.mockImplementation((entidad) => Promise.resolve(entidad));
 
     // Ejecutar

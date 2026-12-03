@@ -48,7 +48,9 @@ describe('RolController', () => {
 
   it('PATCH /rol/:id delega en service.update', () => {
     controller.update(ID, { descripcion: 'Editado' });
-    expect(serviceMock.update).toHaveBeenCalledWith(ID, { descripcion: 'Editado' });
+    expect(serviceMock.update).toHaveBeenCalledWith(ID, {
+      descripcion: 'Editado',
+    });
   });
 
   it('DELETE /rol/:id delega en service.remove', () => {

@@ -16,7 +16,9 @@ const rolEjemplo: Rol = {
 // Repositorio simulado: los tests no necesitan PostgreSQL
 const repositorioMock = {
   create: jest.fn((dto) => ({ ...dto })),
-  save: jest.fn((entidad) => Promise.resolve({ id_rol: ID, estado: true, ...entidad })),
+  save: jest.fn((entidad) =>
+    Promise.resolve({ id_rol: ID, estado: true, ...entidad }),
+  ),
   find: jest.fn(() => Promise.resolve([rolEjemplo])),
   findOneBy: jest.fn(),
   merge: jest.fn((entidad, cambios) => Object.assign(entidad, cambios)),

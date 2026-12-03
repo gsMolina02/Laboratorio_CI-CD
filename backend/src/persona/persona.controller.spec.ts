@@ -53,7 +53,9 @@ describe('PersonaController', () => {
 
   it('PATCH /persona/:id delega en service.update', () => {
     controller.update(ID, { telefono: '0987654321' });
-    expect(serviceMock.update).toHaveBeenCalledWith(ID, { telefono: '0987654321' });
+    expect(serviceMock.update).toHaveBeenCalledWith(ID, {
+      telefono: '0987654321',
+    });
   });
 
   it('DELETE /persona/:id delega en service.remove', () => {
