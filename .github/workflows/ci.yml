@@ -1,0 +1,92 @@
+name: CI - Backend Persona
+on:
+  push:
+    branches: [desarrollo, pruebas, master]
+  pull_request:
+    branches: [pruebas, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validar-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'backend/package-lock.json'
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Analisis estatico con ESLint
+        run: npm run lint
+      - name: Pruebas Jest y cobertura de PersonaService
+        run: npm test -- --runInBand --coverage --collectCoverageFrom=src/persona/persona.service.ts
+      - name: Compilar backend NestJS
+        run: npm run build
+      - name: Guardar reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-persona
+          path: backend/coverage/
+          if-no-files-found: warn
+
+  integracion-postgres:
+    needs: validar-backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: biblioteca_test
+          # Contraseña solo para este contenedor efímero de CI, no es un secreto real
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: biblioteca_test_db
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca_test -d biblioteca_test_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_TEST_HOST: 127.0.0.1
+      DB_TEST_PORT: 5435
+      DB_TEST_USER: biblioteca_test
+      DB_TEST_PASSWORD: ci_test_password
+      DB_TEST_NAME: biblioteca_test_db
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'backend/package-lock.json'
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Crear esquema de la base de datos
+        # Se usa el psql del propio contenedor (v17): el dump incluye \restrict,
+        # que el psql del runner podria no reconocer
+        run: >-
+          docker exec -i ${{ job.services.postgres.id }}
+          psql -v ON_ERROR_STOP=1 -U biblioteca_test -d biblioteca_test_db
+          < ../database/01_schema.sql
+      - name: Pruebas de integracion de Persona con PostgreSQL
+        run: npm run test:integration
