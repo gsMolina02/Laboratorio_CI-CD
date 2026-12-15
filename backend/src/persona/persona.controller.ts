@@ -7,12 +7,19 @@ import {
   Param,
   Delete,
   ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { PersonaService } from './persona.service';
 import { CreatePersonaDto } from './dto/create-persona.dto';
 import { UpdatePersonaDto } from './dto/update-persona.dto';
 
+// Sin token: 401; autenticado sin rol ADMINISTRADOR: 403
 @Controller('persona')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@Roles('ADMINISTRADOR')
 export class PersonaController {
   constructor(private readonly personaService: PersonaService) {}
 

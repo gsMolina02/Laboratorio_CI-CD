@@ -1,3 +1,4 @@
+﻿import { AuthModule } from './auth/auth.module';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -8,6 +9,7 @@ import { RolModule } from './rol/rol.module';
 
 @Module({
   imports: [
+    AuthModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '../.env',
@@ -16,11 +18,11 @@ import { RolModule } from './rol/rol.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('POSTGRES_HOST', '127.0.0.1'),
-        port: Number(configService.get('POSTGRES_PORT', 5434)),
-        username: 'biblioteca',
+        host: configService.get<string>('DB_HOST') ?? 'localhost',
+        port: Number(configService.get<string>('DB_PORT') ?? 5434),
+        username: configService.get<string>('DB_USER') ?? 'biblioteca',
         password: configService.getOrThrow<string>('POSTGRES_PASSWORD'),
-        database: 'biblioteca_db',
+        database: configService.get<string>('DB_NAME') ?? 'biblioteca_db',
         autoLoadEntities: true,
         // El esquema lo gestiona database/01_schema.sql; TypeORM no debe alterarlo
         synchronize: false,
